@@ -1,63 +1,63 @@
-async function translateText() {
+async function sendMessage() {
 
-    const input = document.getElementById("inputText").value;
-    const source = document.getElementById("sourceLanguage").value;
-    const target = document.getElementById("targetLanguage").value;
+    const input = document.getElementById("user-input");
+    const chatBox = document.getElementById("chat-box");
 
-    const output = document.getElementById("outputText");
-    const button = document.getElementById("translateBtn");
+    const message = input.value.trim();
 
-    if (input.trim() === "") {
-        alert("Please enter some text!");
+    if (message === "") {
         return;
     }
 
-    if (source === target) {
-        output.value = input;
-        return;
-    }
+    // Display user message
+    const userDiv = document.createElement("div");
+    userDiv.className = "user-message";
+    userDiv.textContent = message;
 
-    button.innerText = "Translating...";
-    button.disabled = true;
+    chatBox.appendChild(userDiv);
+
+    input.value = "";
+
+    chatBox.scrollTop = chatBox.scrollHeight;
 
     try {
 
-        const url =
-        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(input)}&langpair=${source}|${target}`;
+        // Send question to Python Flask
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message
+            })
+        });
 
-        const response = await fetch(url);
         const data = await response.json();
 
-        if (data.responseStatus !== 200) {
-            throw new Error("Translation failed");
-        }
+        // Display chatbot answer
+        const botDiv = document.createElement("div");
+        botDiv.className = "bot-message";
+        botDiv.textContent = data.answer;
 
-        output.value = data.responseData.translatedText;
+        chatBox.appendChild(botDiv);
+
+        chatBox.scrollTop = chatBox.scrollHeight;
 
     } catch (error) {
 
-        output.value = "Translation failed. Please check your internet and try again.";
+        const errorDiv = document.createElement("div");
+        errorDiv.className = "bot-message";
+        errorDiv.textContent =
+            "Sorry! Something went wrong. Please try again.";
 
-    } finally {
-
-        button.innerText = "Translate Now";
-        button.disabled = false;
-
+        chatBox.appendChild(errorDiv);
     }
 }
 
-
-function copyText() {
-
-    const output = document.getElementById("outputText");
-
-    if (output.value.trim() === "") {
-        alert("Nothing to copy!");
-        return;
+// Send message using Enter key
+document.getElementById("user-input").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        sendMessage();
     }
-
-    navigator.clipboard.writeText(output.value)
-        .then(() => alert("Translation copied successfully!"))
-        .catch(() => alert("Unable to copy text."));
-
-}
+});
